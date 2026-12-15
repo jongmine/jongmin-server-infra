@@ -66,7 +66,7 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 | `container_name`, 네트워크 `aliases`, `links` | 서비스 이름 그대로 |
 | 영문 소문자·숫자·`-`·`_` 밖의 문자(점 등)가 든 서비스 이름 | 영문 소문자·숫자·`-`·`_`만 |
 | `external: true`로 배정된 프록시 네트워크가 아닌 네트워크 | 배정된 프록시 네트워크, 또는 compose 안에서 만든 네트워크 |
-| 최상위 `name:`, 네트워크·볼륨의 `name:`(정해진 이름과 다르면), 볼륨 `external:` | 이름을 정하지 않는다. compose 프로젝트 이름은 관리자가 Komodo 스택 설정에서 고정한다 |
+| 최상위 `name:`, 네트워크·볼륨의 `name:`(정해진 이름과 다르면), 볼륨 `external:` | 이름을 정하지 않는다. compose 프로젝트 이름은 관리자가 Komodo 스택 설정에서 `<테넌트>` 또는 `<테넌트>-<스택>`으로 고정한다 |
 | `profiles`, `scale` | 서비스는 늘 켜 둔다. 개수는 `deploy.replicas` |
 | 스택 폴더 밖 `env_file` | 스택 폴더 안의 파일 |
 | 메모리·pids 상한 없는(0 이하 포함) 서비스 | `deploy.resources.limits` 또는 `mem_limit`·`pids_limit` |
