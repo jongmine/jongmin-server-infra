@@ -49,9 +49,9 @@
 
 ## 따로 정한 것
 
-- **bind mount:** 스택 폴더 안 경로도 거부한다. 검사는 경로 문자열만 보는데, 레포에 커밋한 심볼릭 링크가 폴더 밖을 가리킬 수 있다.
-  예외는 정책 파일에 적힌 (서비스, 호스트 경로, 컨테이너 경로, 읽기 전용) 조합과 정확히 같을 때만 통과한다. `propagation` 같은 다른 옵션이 있으면 거부한다.
-  Docker 소켓과 소켓을 포함하는 상위 폴더(`/`, `/run`, `/var/run`)는 예외에 적어도 거부한다.
+- **bind mount:** 스택 폴더 안 경로도 거부한다. 예외가 아닌 bind mount는 풀어 보지 않고 전부 거부한다(레포에 커밋한 심볼릭 링크가 폴더 밖을 가리킬 수 있다).
+  예외는 정책 파일에 적힌 (서비스, 호스트 경로, 컨테이너 경로, 읽기 전용) 조합과 같을 때만 통과한다. 경로는 문자열이 아니라 실제 경로로 풀어 비교한다. `propagation` 같은 다른 옵션이 있으면 거부한다.
+  금지 목록도 같은 방법으로 푼다: 소켓의 실제 경로와 그 모든 상위 폴더(`/`, `/run`, `/var/run` 포함)가 금지 대상이고, 적힌 경로와 풀린 경로 중 하나라도 해당하면 예외에 적혀 있어도 거부한다(소켓이나 소켓 폴더를 가리키는 링크 포함). 풀 수 없는 경로는 거부한다. 한계: 검사 뒤 배포 전에 링크가 바뀌면 못 잡는다. 예외 경로는 테넌트 컨테이너가 쓸 수 없는 곳에만 둔다.
 - **`labels`:** 전부 거부한다. 라우트는 파일 방식([ADR 0013](../adr/0013-two-tier-proxy.md)), 수집 대상은 정책 파일로 정한다.
 - **`configs`:** 설정 파일을 bind mount 대신 넣는 표준 방법이다. 인라인 `content:`만 허용한다.
   `read_only: true`인 서비스에는 인라인 configs를 쓸 수 없다(Compose가 거부한다. Compose 소스에서 확인).
@@ -63,8 +63,8 @@
 ```yaml
 tenant: quickpizza
 proxy_network: quickpizza-proxy
-limits: { memory: 2g, pids: 512 }        # 서비스별 상한 × replicas 합계의 한도
+stacks: { quickpizza: { memory: 2g, pids: 512 } }   # 프로젝트 이름마다 서비스별 상한 × replicas 합계의 한도
 db_ports: [5432]                         # 바인딩 주소는 레포에 적지 않고 환경 변수로 받는다
-scrape: [{ service: api, port: 9090, path: /metrics }]   # 관리자가 이 값으로 gibson Alloy 설정을 만든다
+scrape: [{ service: api, port: 9090, path: /metrics }]   # 관리자가 이 값으로 테넌트용 Alloy 설정을 만든다
 exceptions: { bind_mounts: [], cap_add: [] }   # 항목마다 reason(사유)을 적는다
 ```
