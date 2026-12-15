@@ -101,7 +101,7 @@ services:
 ## 테넌트를 받을 때 (관리자용)
 
 1. 프록시 네트워크 생성, `tenants/<테넌트>/policy.yml` 작성(수집 대상 포함)
-2. 수집 대상으로 gibson Alloy 설정 갱신(테넌트 이름도 여기에 적는다)
+2. 테넌트용 Alloy를 띄운다(수집 대상과 테넌트 이름을 그 설정에 적는다)
 3. Keycloak 그룹, Grafana 조직, Komodo 스택과 실행 권한 생성
 4. 팀 비밀값 저장소의 접근 토큰 입력
 5. Tailscale 접근 규칙에 DB 직접 접속 포트 추가(`terraform/tailscale/`)
@@ -111,7 +111,7 @@ services:
 ## 테넌트가 나갈 때 (관리자용)
 
 지울 것: 볼륨, 관측 데이터(테넌트 이름 단위), Grafana 조직, Keycloak 그룹, Komodo 스택과 권한(CI용 API 키 포함),
-CI용 Tailscale 키, 비밀값 저장소 토큰, 프록시 네트워크, `tenants/<테넌트>/policy.yml`, 라우트 파일, gibson Alloy 설정의 수집 대상과 프록시 네트워크 연결, 접근 규칙, 기기 공유.
+CI용 Tailscale 키, 비밀값 저장소 토큰, 프록시 네트워크, `tenants/<테넌트>/policy.yml`, 라우트 파일, 테넌트용 Alloy, 접근 규칙, 기기 공유.
 
 테넌트 팀원 한 명을 뺄 때: 해당 테넌트의 Keycloak 그룹에서 제거 → 남은 그룹이 없으면 사용자 비활성화 →
 Grafana 세션과 Komodo API 키 삭제 → 기기 공유와 Tailscale 접근 규칙 회수.
