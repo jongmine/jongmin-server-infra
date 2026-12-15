@@ -1,6 +1,6 @@
 # 0006. 관측은 Grafana 스택
 
-상태: 확정 · 2026-11-24 (2026-12-14 개정)
+상태: 확정 · 2026-11-24 (2026-12-14 개정, 2026-12-16 개정: 테넌트 수집 경로)
 
 ## 배경
 
@@ -10,15 +10,16 @@
 
 ## 결정
 
-**Mimir·Loki·Tempo·Pyroscope·Grafana를 fender에** 둔다. 수집은 각 서버의 **Alloy**가 맡는다
-(컨테이너·서버 지표도 Alloy 내장 기능으로 받아 cAdvisor·node-exporter를 대체).
+**Mimir·Loki·Tempo·Pyroscope·Grafana를 fender에** 둔다. 수집은 각 서버의 **Alloy**가 맡는다(컨테이너·서버 지표도 Alloy 내장 기능으로 받아 cAdvisor·node-exporter를 대체). 컨테이너 지표(CPU·메모리)에 테넌트 이름을 붙이는 방법은 확인 필요.
 
 - Mimir는 2단계에 바로 넣는다(한 프로세스, classic 구조, Kafka 없이). Prometheus를 옮기지 않고 대체한다.
   버전을 고정하고, 마이너를 올릴 때마다 classic 구조 지원 여부를 확인한다.
 - Pyroscope 프로파일링은 필수(앱 에이전트 방식).
 - 앱은 OpenTelemetry(OTLP)로 자기 서버의 Alloy에 보낸다. Alloy가 fender로 전달한다.
-- **테넌트 격리:** 테넌트 이름은 Alloy가 테넌트가 바꿀 수 없는 값에서 얻어 붙인다(앱이 정하지 않는다. 얻는 방법은 확인 필요). Mimir 포트는 Alloy·Grafana만 닿는다
-  (테넌트 컨테이너는 [0008](0008-tailscale-access-model.md)의 gibson 방화벽 규칙으로 막는다).
+- **테넌트 격리:** 테넌트 이름은 관리자가 Alloy 설정에 적은 값이다(앱이나 컨테이너 라벨에서 읽지 않는다). 테넌트는 라벨로 수집 대상을 정하지 않는다.
+  `tenants/<테넌트>/policy.yml`의 수집 대상(서비스, 포트, 경로)으로 관리자가 gibson Alloy 설정을 만든다. Alloy는 테넌트의 프록시 네트워크에 붙어
+  그 대상만 긁고, 앱의 OTLP도 같은 네트워크로 받는다. 수집기를 하나로 둘지 테넌트별로 나눌지는 2a 명세 전에 정한다. 볼 것: 소켓을 쥔 수집기의 노출, 관리 화면 포트, 네트워크 사이 전달(`ip_forward`), OTLP를 보낸 테넌트의 구분.
+  Mimir 포트는 Alloy·Grafana만 닿는다(테넌트 컨테이너는 [0008](0008-tailscale-access-model.md)의 gibson 방화벽 규칙으로 막는다).
   Loki·Tempo·Pyroscope도 같은 방식으로 나눈다. 테넌트별 시계열 상한을 켠다. Grafana 조직은 테넌트별로 둔다.
   테넌트 팀은 자기 조직에서 편집 권한을 갖는다. 그 권한으로 만든 알림 연락처(webhook)가 내부 주소를 호출할 수 있는지는 확인 필요.
 - 보관 기간: 보안 로그 90일, 앱 로그 30일, 지표 15일, 트레이스 3일.
@@ -39,8 +40,7 @@
 ## 결과
 
 - gibson이 죽어도 직전까지의 지표와 로그가 fender에 남는다.
-- 비용: fender 한 대에 관측이 모여 있다. fender가 죽으면 플랫폼 알림이 멈추고, 알림 경로 감시가 그 사실을 알린다
-  ([0011](0011-failure-blast-radius.md)).
+- 비용: fender 한 대에 관측이 모여 있다. fender가 죽으면 플랫폼 알림이 멈추고, 알림 경로 감시가 그 사실을 알린다([0011](0011-failure-blast-radius.md)).
 - 보관 기간이 늘어 N100 SSD의 쓰기와 발열 부담이 커진다. 실측으로 확인하고, 디스크 온도 알림을 반드시 둔다.
 
 ## 검토한 대안
