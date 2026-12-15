@@ -9,7 +9,7 @@
 ansible.cfg  requirements.yml        컬렉션은 버전 고정
 inventory/
   hosts.yml                          역할 그룹: edge, workload, platform
-  group_vars/all/{vars.yml,vault.yml}
+  group_vars/all/vars.yml            vault 파일은 두지 않는다
   group_vars/<그룹>/   host_vars/<서버>/
 playbooks/
   site.yml                           아래를 import만 한다
@@ -31,16 +31,16 @@ verify/<명세번호>.yml                  완료 조건 검사
 - 모듈은 전체 이름(FQCN): `ansible.builtin.apt`. Task 이름은 한국어로 동작을 설명.
 - 모듈이 있으면 `shell`/`command`를 쓰지 않는다. 써야 하면 `changed_when`·`creates`로 멱등하게.
 - 역할 변수는 역할 이름을 접두사로: `ssh_allowed_users`. 기본값은 `defaults/main.yml`에.
-- 비밀값은 `vault.yml`에 `vault_` 접두사로 두고, `vars.yml`에서 `x: "{{ vault_x }}"`로 받는다.
-  vault는 `ansible-vault edit`로만 고친다.
+- 비밀값은 레포에 두지 않는다. Infisical에서 `infisical run -- <명령>`으로 주입받는다([ADR 0012](../docs/adr/0012-secrets-infisical.md)).
+  비밀값을 다루는 task는 `no_log: true`, 템플릿 diff에 값이 찍히면 `diff: false`.
 - 설정 파일을 바꾸는 task는 재시작 핸들러를 `notify`한다.
 - SSH·방화벽을 바꾸는 task는 접속이 끊기지 않는 순서로 쓴다(허용 규칙 먼저, 차단은 마지막).
 
 ## 검증
 
 ```bash
-# ansible/ 안에서 실행한다. 아래 경로는 명세 1-01이 끝난 뒤부터 있다. 루트에서 실행하면 옛 구조가 대상이 된다.
-ansible-lint
+# 명세 1-01 이후. 모두 ansible/ 안에서 실행한다(루트에서 실행하면 옛 구조가 대상).
+ansible-lint                                    # ansible/.ansible-lint 설정을 쓴다
 ansible-playbook playbooks/site.yml --check --diff [--limit <서버>]
 ansible-playbook verify/<명세번호>.yml
 ```

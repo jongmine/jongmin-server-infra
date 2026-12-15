@@ -25,9 +25,10 @@ tailscale/    접근 규칙(ACL), 태그
 ## 작성 규칙
 
 - provider와 Terraform 버전을 고정하고 `.terraform.lock.hcl`을 커밋한다.
-- 상태 파일은 원격 저장소에 둔다(S3 호환 저장소 예정, 첫 Terraform 명세에서 확정).
+- 상태 파일은 Cloudflare R2에 둔다(S3 호환 backend). 설정 세부는 첫 Terraform 명세에서 정한다.
   **`*.tfstate`, `*.tfvars`는 커밋하지 않는다** — 비밀값과 IP가 들어 있다.
-- 인증 정보는 환경 변수(`TF_VAR_*`, provider 고유 변수)로만 넣는다.
+- 인증 정보는 환경 변수(`TF_VAR_*`, provider 고유 변수)로만 넣는다. 값은 `infisical run --`으로 주입한다.
+- 팀원 이메일은 변수로만 넣는다(커밋하지 않음).
 - 공인 IP 같은 민감한 출력에는 `sensitive = true`.
 - 실수로 지우면 안 되는 자원(VM, 고정 IP)에는 `lifecycle { prevent_destroy = true }`.
 
