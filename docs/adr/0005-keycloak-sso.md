@@ -19,7 +19,7 @@
 - Tailscale 로그인은 Keycloak에 연결하지 않는다.
 - 첫 연결 대상은 Grafana, 다음은 Komodo다.
 - DB는 Keycloak 전용 Postgres를 같은 compose 안에 둔다(서비스별 DB 분리).
-- 사람을 뺄 때는 Keycloak 사용자 비활성화와 함께 Grafana 세션과 Komodo API 키도 지운다.
+- 사람을 뺄 때는 테넌트 그룹에서 제거(남은 그룹이 없으면 사용자 비활성화)하고, Grafana 세션·Komodo API 키·기기 공유·접근 규칙을 회수한다. CI용 키는 새로 발급한 뒤 옛 키를 폐기한다([tenants.md](../tenants.md)).
 - Keycloak DB 복구 연습을 2b 완료 조건에 넣는다.
 
 fender에 두는 이유: 계정 데이터는 상태이므로 집에 둔다([0002](0002-trust-zones-and-state-placement.md)).

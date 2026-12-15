@@ -26,6 +26,7 @@ CI는 **검증만** 한다. 서버 접근 권한을 갖지 않고 배포하지 �
 | compose | `stacks/**/compose.yaml` | `docker compose config -q` |
 | Terraform | `terraform/*/` | `fmt -check`, `validate` (`init -backend=false`) |
 | 배포 전 검사 | `policy/` | `conftest verify` + 통과·거부 예제 실행 (1-03과 1-04 중 나중에 끝나는 PR에서 추가) |
+| 테넌트 라우트 | `stacks/gibson/traefik/routes/` | 템플릿 문법 `{{`가 있으면 실패(문자열 검색) |
 | 문서 분량 | `AGENTS.md`, `docs/` | 상한 초과 시 실패 |
 
 그리고:
@@ -50,8 +51,9 @@ CI는 **검증만** 한다. 서버 접근 권한을 갖지 않고 배포하지 �
 6. 문서만 바꾼 PR에서는 Ansible·compose·Terraform 작업이 돌지 않거나 건너뛴다.
 7. 이 명세의 PR 자체는 모든 작업이 통과한다.
 8. 워크플로의 `permissions`가 `contents: read`를 넘지 않는다.
+9. `{{`가 든 `stacks/gibson/traefik/routes/test.yml`을 넣으면 테넌트 라우트 작업이 실패한다.
 
-Red 확인: 현재 CI에서는 1~5의 틀린 변경이 통과한다.
+Red 확인: 현재 CI에서는 1~5와 9의 틀린 변경이 통과한다.
 
 ## 전환과 되돌리기
 

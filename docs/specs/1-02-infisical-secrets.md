@@ -29,7 +29,7 @@
 ## 완료 조건
 
 1. `cd ansible && infisical run -- ansible-playbook verify/1-02.yml` 통과.
-2. `infisical run` 없이 `cd ansible && ansible-playbook verify/1-02.yml` 을 실행하면 0이 아닌 코드로 끝나고,
+2. `infisical run` 없이 `cd ansible && env -u ANSIBLE_CANARY ansible-playbook verify/1-02.yml` 을 실행하면 0이 아닌 코드로 끝나고,
    무엇이 없는지(`ANSIBLE_CANARY`) 한 줄로 알려 준다.
 3. 1번을 `-vvv`로 실행한 출력에 시험값이 없다(사용자가 자기 화면에서 값으로 직접 검색한다).
 4. `git ls-files ansible/ | grep -i vault` 결과가 없다.

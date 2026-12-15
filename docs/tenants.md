@@ -54,7 +54,7 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 
 ## compose에서 허용되지 않는 것
 
-검사는 허용 목록 방식이다. 아래는 대표적인 거부 항목이다.
+검사는 허용 목록 방식이다(서비스 항목과 최상위 `networks`·`volumes` 모두). 아래는 대표적인 거부 항목이다.
 
 | 항목 | 대신 |
 |---|---|
@@ -64,8 +64,12 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 | 스택 폴더 밖 경로 마운트 | named volume |
 | `ports:` | 공개는 라우트로. DB 직접 접속만 정책 파일의 예외로(예외 없이 다른 포트는 불가) |
 | `container_name`, 네트워크 `aliases`, `links` | 서비스 이름 그대로 |
+| 영문 소문자·숫자·`-`·`_` 밖의 문자(점 등)가 든 서비스 이름 | 영문 소문자·숫자·`-`·`_`만 |
 | `external: true`로 배정된 프록시 네트워크가 아닌 네트워크 | 배정된 프록시 네트워크, 또는 compose 안에서 만든 네트워크 |
-| 메모리·pids 상한 없는 서비스 | `deploy.resources.limits` 또는 `mem_limit`·`pids_limit` |
+| 최상위 `name:`, 네트워크·볼륨의 `name:`(정해진 이름과 다르면), 볼륨 `external:` | 이름을 정하지 않는다. compose 프로젝트 이름은 관리자가 Komodo 스택 설정에서 고정한다 |
+| `profiles`, `scale` | 서비스는 늘 켜 둔다. 개수는 `deploy.replicas` |
+| 스택 폴더 밖 `env_file` | 스택 폴더 안의 파일 |
+| 메모리·pids 상한 없는(0 이하 포함) 서비스 | `deploy.resources.limits` 또는 `mem_limit`·`pids_limit` |
 
 ## 요청이 필요한 일
 
@@ -89,5 +93,6 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 지울 것: 볼륨, 관측 데이터(테넌트 이름 단위), Grafana 조직, Keycloak 그룹, Komodo 스택과 권한(CI용 API 키 포함),
 CI용 Tailscale 키, 비밀값 저장소 토큰, 프록시 네트워크, `tenants/<테넌트>/policy.yml`, 라우트 파일, 접근 규칙, 기기 공유.
 
-테넌트 팀원 한 명을 뺄 때: Keycloak 사용자 비활성화, Grafana 세션과 Komodo API 키 삭제.
-자동 배포를 켠 테넌트는 CI용 키 두 개(Komodo API 키, Tailscale 키)를 새로 발급한다.
+테넌트 팀원 한 명을 뺄 때: 해당 테넌트의 Keycloak 그룹에서 제거 → 남은 그룹이 없으면 사용자 비활성화 →
+Grafana 세션과 Komodo API 키 삭제 → 기기 공유와 Tailscale 접근 규칙 회수.
+자동 배포를 켠 테넌트는 CI용 키 두 개(Komodo API 키, Tailscale 키)를 새로 발급해 CI에 반영한 뒤 **옛 키를 폐기**한다.

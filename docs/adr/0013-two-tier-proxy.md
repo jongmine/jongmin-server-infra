@@ -28,22 +28,22 @@
 5. 호스트 포트는 DB 직접 접속용만 예외. Tailscale 주소에만 묶고, marshall에는 열지 않는다.
 6. Docker 주소 풀을 넓힌다(테넌트마다 네트워크가 는다).
 7. 공개 서비스 추가는 테넌트 팀이 `stacks/gibson/traefik/routes/<테넌트>.yml`에 라우트 한 줄을 PR로 올리고 관리자가 승인한다.
+   이 파일에는 템플릿 문법(`{{`)을 쓰지 못한다. Traefik이 파일을 템플릿으로 해석해 환경 변수를 읽을 수 있다(CI에서 검사).
+   라우트 파일 규칙: 최상위는 `http`의 `routers`·`services`만(`tcp`·`udp`·`tls`·`middlewares`·`serversTransports` 거부). `rule`은 정책 파일에 적힌 자기 도메인의 `Host(...)`만(`HostRegexp`·`Host` 없는 규칙 거부). `priority`·`entryPoints`·`tls`는 쓰지 못하고 `middlewares`는 관리자가 정한 이름만. `service`는 같은 파일의 자기 서비스만(`@`가 든 이름 거부).
+   서비스는 `loadBalancer`만, `url`은 `http://<서비스>.<배정 네트워크>:<포트>` 형식만. 라우터·서비스 이름은 `<테넌트>-`로 시작, 파일은 `<테넌트>.yml`, 한 PR은 자기 파일만, 같은 키를 두 번 쓴 YAML 거부. 기계 검사는 4단계 명세에서 conftest로 한다.
 
-관측: CrowdSec은 marshall 로그만 본다. marshall → gibson 프록시를 blackbox로 점검하고,
-gibson에서 "상대가 marshall이 아닌 요청"에 경보를 건다.
+관측: CrowdSec은 marshall 로그만 본다. marshall → gibson 프록시를 blackbox로 점검하고, gibson에서 "상대가 marshall이 아닌 요청"에 경보를 건다.
 
 ## 결과
 
 - gibson에 열린 포트는 프록시 하나와 DB 예외뿐이다. 테넌트가 늘어도 늘지 않는다.
 - marshall이 침해되어도 gibson에서 닿는 곳은 프록시 포트 하나(공개된 HTTP 경로)다.
-- 비용: gibson Traefik이 새 단일 장애 지점이 된다(멈추면 모든 테넌트 서비스가 멈춘다).
-  라우트는 여전히 관리자 승인을 거친다.
+- 비용: gibson Traefik이 새 단일 장애 지점이 된다(멈추면 모든 테넌트 서비스가 멈춘다). 라우트는 여전히 관리자 승인을 거친다.
 
 ## 검토한 대안
 
 - 포트 대역 유지: 위 배경의 문제.
-- gibson Traefik을 Docker 라벨로(Docker provider): 기각. 이미지의 `LABEL`은 compose 검사로 못 잡는다.
-  라벨로 공용 프록시 설정 전체를 건드릴 수 있다. Docker 소켓이 필요하다.
+- gibson Traefik을 Docker 라벨로(Docker provider): 기각. 이미지의 `LABEL`은 compose 검사로 못 잡는다. 라벨로 공용 프록시 설정 전체를 건드릴 수 있다. Docker 소켓이 필요하다.
 
 ## 전환 주의
 

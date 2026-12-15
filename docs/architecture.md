@@ -92,7 +92,7 @@ graph LR
 |---|---|---|
 | 0 | 현재 구조의 급한 보완 (세부는 레포 밖 비공개 목록) | 비공개 목록의 항목이 모두 닫힘 |
 | 1 | 레포 개편 (명세 1-01~1-04) | 새 Ansible 뼈대·비밀값 연결·CI·배포 전 검사가 레포에서 통과 |
-| 2a | fender 기반: Tailscale 접근 규칙 → 수집·저장, Komodo, Grafana 로컬 관리자, 테넌트 이름 체계. `pre_deploy` 중단 시험은 Komodo를 세운 직후 첫 시험 | Mimir 7일 실측 기준 통과([ADR 0006](adr/0006-observability-lgtm.md)), 재부팅 뒤 손대지 않고 전부 복구 |
+| 2a | fender 기반: Tailscale 접근 규칙 → 수집·저장, Komodo, Grafana 로컬 관리자, 테넌트 이름 체계. `pre_deploy` 중단 시험은 Komodo를 세운 직후 첫 시험 | Mimir 7일 실측 기준 통과(Prometheus로 물러선 경우에도 같은 실측 기준을 적용한다, [ADR 0006](adr/0006-observability-lgtm.md)), 재부팅 뒤 손대지 않고 전부 복구 |
 | 2b | fender 로그인·테넌트: Keycloak → 조직 자동 배정 시험(실패 시 Grafana만 GitHub 팀 방식, [ADR 0005](adr/0005-keycloak-sso.md)) → 테넌트별 Grafana 조직 → QuickPizza. Grafana·Keycloak DB 백업 | Keycloak DB 복구 연습 통과, QuickPizza가 내부 배포되고 관측이 연결됨 |
 | 3 | marshall (edge): 옛 gibson Traefik을 뒤쪽으로 두고 전환 | 외부 트래픽이 marshall을 거치고 집 포트포워딩 0 |
 | 4 | gibson (workload): 새 Traefik, 테넌트 이전 | 테넌트가 Komodo로 배포, 옛 구조 삭제 |
