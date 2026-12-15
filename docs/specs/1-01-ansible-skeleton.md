@@ -11,7 +11,7 @@
 
 - 역할 구현(계정·SSH·방화벽 등). 이 명세는 뼈대와 접속 확인까지만.
 - 옛 `roles/`·`playbooks/`·`inventory/`·루트 `ansible.cfg` 수정이나 삭제.
-- vault(1-02), CI(1-03).
+- 비밀값 연결(1-02, Infisical), CI(1-03). 이 명세는 vault 파일을 만들지 않는다.
 - 서버에 변경을 가하는 모든 것. 이 명세는 **서버를 바꾸지 않는다.**
 
 ## 만들 것
@@ -35,11 +35,14 @@ gibson의 인벤토리 이름을 지금 `gibson`으로 쓸지, 서버 호스트�
 3. `cd ansible && ansible-playbook verify/1-01.yml` 통과. 이 플레이북은 각 서버에서
    `become`으로 `id -u`를 실행해 `0`인지 확인한다(권한 상승 경로 확인).
 4. `cd ansible && ansible-playbook playbooks/site.yml --check --diff` 가 `changed=0`으로 끝난다.
-5. `ansible-lint ansible/` 가 skip 없이 통과한다.
+5. `ansible/.ansible-lint` 파일이 있고(없으면 루트 설정의 예외가 적용된다) `cd ansible && ansible-lint` 가 skip 없이 통과한다.
 6. 레포 루트에서 `ansible-playbook playbooks/site.yml --syntax-check` 가 여전히 통과한다(옛 구조 무영향).
-7. `git grep -nE '([0-9]{1,3}\.){3}[0-9]{1,3}' -- ansible/` 결과가 없다.
+7. `git grep --untracked -nE '([0-9]{1,3}\.){3}[0-9]{1,3}' -- ansible/` 결과가 없다.
 
-Red 확인: 구현 전에는 1~5가 "파일 없음"으로 실패한다.
+Red 확인: 구현 전에는 1·3·4가 "파일 없음"으로 실패한다.
+
+3번의 `become`에 sudo 비밀번호가 필요하면 실행할 때 사용자가 직접 입력한다(`--ask-become-pass`).
+Infisical로 옮기는 것은 1-02다.
 
 ## 전환과 되돌리기
 

@@ -13,7 +13,7 @@
 | 서버 설정(Ansible) | `ansible/AGENTS.md` |
 | 띄울 서비스(compose) | `stacks/AGENTS.md` |
 | 클라우드·DNS·접근 규칙 | `terraform/AGENTS.md` |
-| 입주 프로젝트 규칙 | `docs/tenants.md` |
+| 테넌트 규칙 | `docs/tenants.md` |
 
 문서를 통째로 읽지 않는다. 명세에 적힌 "참고"만 따라간다.
 
@@ -23,8 +23,9 @@
 |---|---|---|
 | 클라우드 자원·DNS·Tailscale 접근 규칙 | Terraform | `terraform/` |
 | 서버 자체(계정·SSH·방화벽·Docker·Tailscale·Komodo Periphery) | Ansible | `ansible/` |
+| 플랫폼 비밀값 | Infisical Cloud (`infisical run --`) | 레포 밖 |
 | 무엇을 띄울지 | plain compose 파일 | `stacks/` |
-| 배포 실행 | Komodo | (UI, 설정은 `stacks/`) |
+| 배포 실행 | Komodo | (UI, 설정은 `stacks/fender/komodo/`) |
 
 Ansible로 컨테이너를 띄우지 않는다(예외: Komodo Core 하나).
 
@@ -59,25 +60,28 @@ Ansible로 컨테이너를 띄우지 않는다(예외: Komodo Core 하나).
 - 새것을 옆에 세우고 → 검증하고 → 트래픽·역할을 넘기고 → 옛것은 그 뒤에 지운다.
 - 운영 중인 포트·도메인·Docker 네트워크 이름을 바꾸는 작업은 명세의 "전환과 되돌리기"에
   순서가 적혀 있을 때만 한다.
-- 입주 프로젝트(sallang)에 영향이 가는 변경은 팀 공지 후에 한다.
+- 테넌트의 서버 다운·배포 파이프라인 변경은 해당 테넌트 팀에 공지한 뒤에 한다.
 
 ## 금지
 
 - `git clean` 계열 명령. 미추적 파일은 복구할 수 없다.
-- 비밀값, vault 내용, 공인 IP, tailnet 이름, 팀원 개인정보, **아직 고치지 않은 취약점**을
+- 비밀값, vault 내용, Infisical 값, 공인 IP, Tailscale 주소, tailnet 이름, 팀원 개인정보, **아직 고치지 않은 취약점**을
   커밋·이슈·PR에 쓰는 것. 취약점 관련 명세는 수정과 같은 PR로만 공개한다.
-- vault 파일을 직접 편집하는 것. `ansible-vault edit`만 쓴다. 값을 출력하지 않는다.
+- 옛 구조의 vault 파일을 직접 편집하는 것. `ansible-vault edit`만 쓴다. 값을 출력하지 않는다.
+  새 구조는 vault를 쓰지 않는다. 비밀값은 Infisical([ADR 0012](docs/adr/0012-secrets-infisical.md)), 레포에 암호문도 두지 않는다.
 - 승인 없이 서버에 적용하는 것(`--check` 없는 실행, `terraform apply`).
 - 요청받지 않은 도구 도입. 제외한 것과 이유는 `docs/adr/0001`에 있다.
 
 ## 검증 명령
 
 ```bash
-ansible-lint                                   # 옛 구조 + 새 구조
+ansible-lint                                   # 옛 구조 (루트 .ansible-lint)
+(cd ansible && ansible-lint)                   # 새 구조 (ansible/.ansible-lint, 명세 1-01 이후)
 ansible-playbook playbooks/site.yml --check --diff          # 옛 구조
 (cd ansible && ansible-playbook playbooks/site.yml --check --diff)  # 새 구조 (명세 1-01 이후)
 (cd ansible && ansible-playbook verify/<명세번호>.yml)         # 완료 조건
 docker compose -f stacks/<서버>/<스택>/compose.yaml config -q
+conftest verify --policy policy/                # 배포 전 검사 규칙의 시험 (명세 1-04 이후)
 terraform -chdir=terraform/<영역> init -backend=false   # 새 체크아웃에서 한 번
 terraform -chdir=terraform/<영역> fmt -check && terraform -chdir=terraform/<영역> validate
 ```

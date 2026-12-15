@@ -1,32 +1,30 @@
-# 1-04 배포 전 검사 스크립트
+# 1-04 배포 전 검사 (conftest)
 
 상태: 대기 · 마일스톤: 1
 
 ## 목적
 
-입주 프로젝트의 compose가 서버 격리를 깨지 않는지 배포 전에 검사하는 스크립트를 만든다.
-Komodo에 연결하는 것은 2단계다. 여기서는 **스크립트와 그 시험**을 레포에서 완성한다.
-
-## 구현 전에 사용자가 정할 것
-
-구현 언어. 선택지(셸 + `yq`, Python, conftest/OPA)별 스케치와 장단점을 제시하고 고르게 한다.
-서버에 추가 설치가 필요한지, 시험을 쓰기 쉬운지가 기준이다.
+테넌트의 compose가 서버 격리를 깨지 않는지 배포 전에 검사한다. 검사기는 conftest(OPA/Rego),
+**허용 목록** 방식이다([ADR 0009](../adr/0009-tenant-isolation-and-predeploy-check.md)).
+Komodo에 연결하는 것은 2단계다. 여기서는 **규칙과 그 시험**을 레포에서 완성한다.
 
 ## 범위 밖
 
-- Komodo `pre_deploy` 훅 연결과 실제 배포 중단 시험(2단계, Komodo 구축 직후).
-- 관리자 스택(`stacks/`)에 대한 검사. 이 검사는 입주 프로젝트용이다.
-- 이미지 취약점 스캔, 이미지 출처 제한.
+- Komodo `pre_deploy` 훅 연결과 실제 배포 중단 시험(2a, Komodo를 세운 직후의 첫 시험). gibson에 conftest 설치(Ansible 몫, 2단계).
+- 관리자 스택(`stacks/`) 검사, 라우트 파일 검사, 이미지 취약점 스캔, 이미지 출처 제한.
 
 ## 만들 것
 
-- `policy/check-compose` — 입력: compose 파일 경로, 정책 파일 경로. 위반이 있으면 종료 코드 1과
-  위반 목록(서비스 이름, 항목, 이유)을 출력.
-- `tenants/sallang/policy.yml` — 포트 대역(10000~10099), 자원 상한, 예외 목록(처음엔 비어 있음).
-- `policy/tests/` — 통과해야 하는 compose와 거부되어야 하는 compose, 그리고 전부 돌리는 실행 파일.
+구현 전에 사용자가 정한다: 허용 키 목록, bind mount 검사 방식. 정해지기 전에는 구현하지 않는다.
 
-검사는 `docker compose config`로 **해석을 마친 결과**에 대해 한다
-(`extends`, 환경 변수 치환, 짧은/긴 문법 차이로 우회되지 않도록).
+- `policy/` — Rego 규칙. 허용 목록에 없는 키·값은 거부한다(서비스 항목과 최상위 `networks`·`volumes` 모두).
+- `policy/check-compose` — 입력: compose 파일 경로, 테넌트 이름, 고정 프로젝트 이름. `docker compose -p <고정 이름> --profile "*" config`로
+  **해석을 마친 결과**에 대해 `tenants/<테넌트>/policy.yml`을 데이터로 넣어 conftest를 실행한다. 위반이 있으면 종료 코드 1과
+  위반 목록(서비스 이름, 항목, 이유)을 출력. 해석 결과에는 프로젝트·네트워크·볼륨 이름이 항상 채워지므로 이름은 **값으로 비교**한다
+  (네트워크·볼륨 = `<프로젝트>_<키>`, 배정된 프록시 네트워크만 예외). 해석 뒤 사라지거나 덮이는 것은 원본 compose에서 검사한다:
+  최상위 `name:`, `env_file`, 스택 폴더 밖을 가리키는 `include`·`extends.file`.
+- `tenants/<테넌트>/policy.yml` — 첫 테넌트의 정책 파일. 폴더 이름은 테넌트의 실제 이름을 쓴다(사용자에게 확인). 배정 네트워크, 자원 한도(메모리·pids 합계), DB 직접 접속 예외 포트, 예외 목록(빈 채로).
+- `policy/tests/` — 통과 예제와 거부 예제 compose 쌍, 그리고 전부 돌리는 `policy/tests/run`.
 
 ## 완료 조건
 
@@ -34,33 +32,39 @@ Komodo에 연결하는 것은 2단계다. 여기서는 **스크립트와 그 시
 
 1. 규칙을 지킨 compose → 종료 코드 0.
 2. 아래 각각을 **하나만** 위반한 compose → 종료 코드 1, 출력에 해당 항목 이름이 있다.
-   - `privileged: true`
-   - `network_mode: host`
-   - `pid: host`
-   - Docker 소켓 마운트 (짧은 문법과 긴 문법 둘 다)
-   - 스택 폴더 밖 bind mount (`../`로 벗어나는 상대 경로 포함)
-   - 최상위 `volumes`의 `driver_opts`(`o: bind`, `device: <경로>`)로 스택 폴더 밖 경로를 가리키는 named volume
-   - 대역 밖 포트 공개 (`"8080:80"`, 긴 문법, 범위 `"10090-10110:..."` 포함)
-   - 메모리 상한 없는 서비스
-   - 서비스 메모리 상한에 `deploy.replicas`(없으면 1)를 곱한 합이 정책 파일의 프로젝트 상한을 넘음
-     (`replicas: 3`으로만 넘는 경우를 따로 시험)
-   - `cap_add`에 `SYS_ADMIN`, `CAP_SYS_ADMIN`, `ALL` (각각 따로 시험)
-3. 정책 파일의 예외에 적힌 항목(예: 특정 서비스의 스택 폴더 밖 특정 경로 읽기 전용 마운트)은 통과한다.
-4. 예외에 Docker 소켓, `privileged`, 대역 밖 포트를 적어도 여전히 거부된다.
-   소켓을 포함하는 상위 폴더(`/`, `/run`, `/var/run`)의 마운트도 예외와 무관하게 거부된다
-   (읽기 전용 포함, 각각 따로 시험). 읽기 전용 마운트는 소켓 호출을 막지 못한다.
+   - 권한: `privileged: true` / `network_mode: host` / `pid: host` /
+     `cap_add`의 `SYS_ADMIN`, `CAP_SYS_ADMIN`, `ALL` (각각 따로)
+   - 마운트: Docker 소켓(짧은·긴 문법) / 스택 폴더 밖 bind mount(`../` 포함) / 스택 폴더 밖 `env_file` /
+     최상위 `volumes`의 `driver_opts`(`o: bind`, `device: <경로>`)로 스택 폴더 밖을 가리키는 named volume
+   - 포트: `ports:`의 DB 예외가 아닌 포트(`"8080:80"`, 호스트 포트를 생략한 `"80"`, 긴 문법 각각) /
+     DB 예외 포트인데 바인딩 주소가 없음(`"5432:5432"`) 또는 입력값과 다름
+   - 이름: `container_name` / 네트워크 `aliases` / `links` / 점이 들어간 서비스 이름 / 원본 compose에 최상위 `name:`이 있음 / 입력한 프로젝트 이름이 `<테넌트>`도 `<테넌트>-…`도 아님 (각각 따로)
+   - 네트워크: `external: true`인데 배정된 프록시 네트워크가 아님(다른 테넌트의 네트워크 포함) / `name:`이 `<프로젝트>_<키>`와 다름
+   - 볼륨: `name:`이 `<프로젝트>_<키>`와 다름 / `external: true` (각각 따로)
+   - 자원: 메모리 상한 없음 / pids 상한 없음 / 상한이 0 이하(`pids_limit: -1`, `mem_limit: 0` 각각, 상한 없음으로 본다) /
+     메모리 상한 × `deploy.replicas`(없으면 1)의 합이 테넌트 한도 초과(`replicas: 3`으로만 넘는 경우 따로)
+   - 허용 목록 밖의 키(예: `devices`, `security_opt`) / `profiles` / `scale` (각각 따로)
+3. 아래는 통과한다.
+   - 정책 파일의 예외에 적힌 항목(예: 특정 서비스의 스택 폴더 밖 특정 경로 읽기 전용 마운트)
+   - 정책 파일에 적힌 DB 예외 포트이고 바인딩 주소가 입력값과 같음(그 밖의 `ports:`는 거부)
+   - compose 안에서 만든 네트워크(`default` 포함). DB가 내부 네트워크에만 있는 compose
+4. 예외에 Docker 소켓, `privileged`, DB 예외 밖의 포트를 적어도 여전히 거부된다.
+   소켓을 포함하는 상위 폴더(`/`, `/run`, `/var/run`)의 마운트도 예외와 무관하게 거부된다(읽기 전용 포함, 각각 따로 시험).
 5. 문법이 틀린 compose나 없는 정책 파일 → 종료 코드 1 (열린 채로 통과하지 않는다).
-6. 위반이 둘 이상이면 전부 출력한다(하나 고치고 다시 걸리는 일을 줄인다).
+6. 규칙이 0개 로드되면(빈 `policy/`로 실행) → 종료 코드 1.
+7. 위반이 둘 이상이면 전부 출력한다.
+8. `conftest verify --policy policy/` 가 통과한다(Rego 단위 시험).
 
-Red 확인: 스크립트를 "항상 0을 반환"으로 둔 상태에서 `policy/tests/run`이 실패해야 한다.
-이 출력을 PR에 남긴다 — 시험이 실제로 무언가를 잡는다는 증거다.
+Red 확인: 규칙을 "항상 통과"로 둔 상태에서 `policy/tests/run`이 실패해야 한다. 이 출력을 PR에 남긴다.
+
+DB 예외 포트의 바인딩 주소([ADR 0013](../adr/0013-two-tier-proxy.md))는 레포에 적지 않고 환경 변수 하나로 받는다. 시험에는 문서용 주소
+(RFC 5737, 예: `192.0.2.10`)를 쓴다. 정책 파일의 한도·포트 값은 사용자에게 확인한다. 검사와 배포가 같은 `-p`·`-f`·`.env`를 쓰는지는 2a 연결 때 확인한다.
 
 ## 전환과 되돌리기
 
 서버에 영향이 없다. 되돌리기는 PR revert.
-sallang의 현재 compose가 이 검사를 통과하는지는 여기서 강제하지 않는다. 결과만 확인해
-팀과 협의할 목록으로 사용자에게 전달한다(공개 이슈에 쓰지 않는다).
+지금 운영 중인 테넌트의 compose가 이 검사를 통과하는지는 여기서 강제하지 않는다. 결과만 확인해 테넌트 팀과 협의할 목록으로 사용자에게 전달한다(공개 이슈에 쓰지 않는다).
 
 ## 참고
 
-[ADR 0009](../adr/0009-tenant-isolation-and-predeploy-check.md) · [tenants.md](../tenants.md)
+[ADR 0009](../adr/0009-tenant-isolation-and-predeploy-check.md) · [ADR 0013](../adr/0013-two-tier-proxy.md) · [tenants.md](../tenants.md)
