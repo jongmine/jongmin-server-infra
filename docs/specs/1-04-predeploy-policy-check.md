@@ -10,7 +10,7 @@ Komodo에 연결하는 것은 2단계다. 여기서는 **규칙과 그 시험**�
 
 ## 범위 밖
 
-- Komodo `pre_deploy` 훅 연결과 실제 배포 중단 시험(2a, Komodo를 세운 직후의 첫 시험). gibson에 conftest 설치(Ansible 몫, 2단계).
+- Komodo `pre_deploy` 훅 연결과 실제 배포 중단 시험(2a, Komodo를 세운 직후의 첫 시험). gibson에 conftest 설치와 규칙 배치(`/opt/policy/`, [ADR 0014](../adr/0014-host-accounts-and-paths.md), Ansible 몫, 2단계).
 - 관리자 스택(`stacks/`) 검사, 라우트 파일 검사, 이미지 취약점 스캔, 이미지 출처 제한, 수집 대상으로 gibson Alloy 설정을 만드는 일(2a).
 
 ## 만들 것

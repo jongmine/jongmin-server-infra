@@ -73,7 +73,7 @@ graph LR
 | Mimir·Loki·Tempo·Pyroscope·Grafana | fender | 옛 구조 (gibson, Prometheus) | Prometheus를 Mimir로 바꿈([ADR 0006](adr/0006-observability-lgtm.md)) |
 | Alloy (수집 에이전트) | 세 서버 | 예정 | 테넌트 이름을 붙임. cAdvisor·node-exporter 대체 |
 | Keycloak | fender | 예정 | GitHub 로그인 중계만. 첫 연결 대상은 Grafana |
-| Komodo Core / Periphery | fender / 세 서버 | 예정 | 접속은 Periphery가 시작, 명령은 Core가 내림. 설정은 Resource Sync(`stacks/fender/komodo/`) |
+| Komodo Core / Periphery | fender / 세 서버 | 예정 | 접속은 Periphery가 시작, 명령은 Core가 내림. 설정은 Resource Sync(`stacks/fender/komodo/`). 실행 계정·경로는 [ADR 0014](adr/0014-host-accounts-and-paths.md) |
 | Healthchecks.io | 외부 서비스 | 예정 | 알림 경로 자체 감시 |
 | Infisical Cloud | 외부 서비스 | 예정 | 플랫폼 비밀값. ansible-vault를 대체 |
 | 테넌트 DB 백업 | — | 뒤로 미룸 | 실사용자 데이터가 들어오기 전에 다시 필수. 플랫폼은 Grafana DB와 Keycloak DB를 2b에 |

@@ -20,7 +20,7 @@ compose로 배포하고 싶어 한다.
 | 정의 | compose 파일 | 무엇을 띄울지 (`stacks/`, 테넌트는 자기 레포) |
 | 실행 | Komodo | compose를 서버에 적용, 로그·상태 조회 |
 
-- Komodo Core는 fender에, Periphery는 세 서버에 systemd 서비스로 둔다.
+- Komodo Core는 fender에, Periphery는 세 서버에 systemd 서비스로 둔다(실행 계정·경로는 [0014](0014-host-accounts-and-paths.md)).
 - **예외 하나:** Komodo Core 자신은 Ansible이 띄운다(스스로를 배포할 수 없으므로).
 - 배포는 기본이 수동이다(Komodo의 Deploy 버튼). 자동 배포는 테넌트가 고르면 켠다.
   자동 배포는 테넌트의 CI가 Tailscale에 잠깐 들어와 Komodo API로 자기 스택의 배포를 요청하는 방식이다.
