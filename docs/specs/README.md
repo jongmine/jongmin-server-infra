@@ -11,7 +11,7 @@
 | [1-01](1-01-ansible-skeleton.md) | 새 Ansible 뼈대 | 대기 | — |
 | [1-02](1-02-infisical-secrets.md) | Infisical 비밀값 연결 | 대기 | 1-01 |
 | [1-03](1-03-ci-gates.md) | CI 검증 확장 | 대기 | 1-01 |
-| [1-04](1-04-predeploy-policy-check.md) | 배포 전 검사 (conftest) | 대기 | 사용자 결정: 허용 키 목록, bind mount 검사 방식 |
+| [1-04](1-04-predeploy-policy-check.md) | 배포 전 검사 (conftest), 부록 [허용 목록](1-04-allowlist.md) | 대기 | — |
 
 2a(fender 기반) 이후의 명세는 그 단계에 들어갈 때 쓴다. 미리 쓰면 그때쯤 낡는다.
 단계 구분과 단계별 끝났다는 기준은 [architecture.md](../architecture.md)의 진행 단계 표.

@@ -23,16 +23,19 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 ## 받는 것
 
 - **프록시 네트워크** 하나. 공개할 서비스를 여기에 붙인다. 다른 테넌트의 컨테이너와 통신할 수 없다.
-  compose 안에서 만든 네트워크(`default` 포함)는 자유롭게 쓴다. DB·캐시는 프록시 네트워크에 붙이지 않기를 권한다.
-- **자원 한도.** 메모리·pids는 하드 상한, CPU는 소프트(넘으면 알림). 디스크는 상한이 없는 대신
+  compose 안에서 만든 네트워크(`default` 포함)는 쓸 수 있다. 정의는 비워 두거나 `internal: true`만 쓴다. DB·캐시는 프록시 네트워크에 붙이지 않기를 권한다.
+- **자원 한도.** 스택(프로젝트 이름)마다 정책 파일에 적는다. 메모리·pids는 하드 상한, CPU는 소프트(넘으면 알림). 디스크는 상한이 없는 대신
   로그 크기 상한과 디스크 사용률 알림이 있다.
 - **Tailscale 접근**: 자기 테넌트의 DB 직접 접속 포트(정책 파일에 적은 것)와 Grafana·Komodo 화면.
   기기 공유로 초대한다.
 - **로그인**: GitHub 계정(Keycloak 중계). 관리자가 계정을 미리 등록하고 그룹을 붙인다. 그룹이 없으면 로그인되지 않는다.
   그룹 연결은 2b에서 시험하고, 실패하면 Grafana는 GitHub 팀 방식으로 바뀐다([ADR 0005](adr/0005-keycloak-sso.md)).
+- **수집**: 앱은 지표·로그·트레이스를 OTLP로 프록시 네트워크의 수집 에이전트(Alloy)에 보낸다. 수집 에이전트가 긁어 갈 지표 주소는
+  라벨로 정하지 못한다. 수집 대상(서비스, 포트, 경로)을 관리자에게 요청한다([ADR 0006](adr/0006-observability-lgtm.md)).
+  수집 대상 서비스와 OTLP를 보내는 서비스는 프록시 네트워크에 붙어 있어야 한다(수집 에이전트는 테넌트의 내부 네트워크에 붙지 않는다).
 
 **관측 데이터는 아직 테넌트 사이에 격리되지 않는다.** 다른 테넌트 팀이 조회할 수 있다.
-목표는 2b 이후 테넌트별로 나누는 것이다(테넌트 이름은 수집 에이전트가 붙이고, Grafana 조직이 따로다, 권한은 편집).
+목표는 2b 이후 테넌트별로 나누는 것이다(테넌트 이름은 관리자가 수집 에이전트 설정에 적고, Grafana 조직이 따로다, 권한은 편집).
 관측 저장소가 Prometheus로 물러서면 지표는 그 뒤에도 격리되지 않는다([ADR 0006](adr/0006-observability-lgtm.md)).
 어느 경우든 로그·트레이스·지표에 비밀값이나 개인정보를 남기지 않는다.
 
@@ -54,14 +57,19 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 
 ## compose에서 허용되지 않는 것
 
-검사는 허용 목록 방식이다(서비스 항목과 최상위 `networks`·`volumes` 모두). 아래는 대표적인 거부 항목이다.
+검사는 허용 목록 방식이다(서비스 항목과 최상위 키 모두). 허용하는 키 전체와 거부 이유는
+[명세 1-04 부록](specs/1-04-allowlist.md)에 있다. 아래는 대표적인 거부 항목이다.
 
 | 항목 | 대신 |
 |---|---|
-| `privileged`, 위험한 `cap_add` | 필요한 이유를 알려 주면 대안을 같이 찾는다 |
+| `privileged` | 허용하지 않음(예외 없음) |
+| `cap_add`(어떤 값이든) | 꼭 필요하면 이유와 함께 정책 파일의 예외로 요청한다 |
 | `network_mode: host`, `pid: host` | 배정된 프록시 네트워크 |
 | Docker 소켓 마운트(소켓이 든 `/var/run` 같은 상위 폴더 포함) | 허용하지 않음(예외 없음) |
-| 스택 폴더 밖 경로 마운트 | named volume |
+| bind mount(스택 폴더 안 경로 포함) | 데이터는 named volume, 설정 파일은 인라인 `configs`(아래). 꼭 필요하면 정책 파일의 예외로 요청 |
+| `labels` | 공개는 라우트 파일로, 지표 수집은 관리자에게 수집 대상을 요청 |
+| 최상위 `secrets`, `configs`의 `file:`·`environment:`·`external:` | 인라인 `configs`(`content:`). 비밀값은 팀 저장소에서 |
+| `build`, `logging`, `devices`, `security_opt`, `hostname`, `extra_hosts` 등 목록 밖의 키 | 이미지는 팀 CI에서 빌드한다. 나머지는 이유를 알려 주면 대안을 같이 찾는다 |
 | `ports:` | 공개는 라우트로. DB 직접 접속만 정책 파일의 예외로(예외 없이 다른 포트는 불가) |
 | `container_name`, 네트워크 `aliases`, `links` | 서비스 이름 그대로 |
 | 영문 소문자·숫자·`-`·`_` 밖의 문자(점 등)가 든 서비스 이름 | 영문 소문자·숫자·`-`·`_`만 |
@@ -69,29 +77,42 @@ CI·빌드·비밀값·배포 시점은 팀이 스스로 정한다.
 | 최상위 `name:`, 네트워크·볼륨의 `name:`(정해진 이름과 다르면), 볼륨 `external:` | 이름을 정하지 않는다. compose 프로젝트 이름은 관리자가 Komodo 스택 설정에서 `<테넌트>` 또는 `<테넌트>-<스택>`으로 고정한다 |
 | `profiles`, `scale` | 서비스는 늘 켜 둔다. 개수는 `deploy.replicas` |
 | 스택 폴더 밖 `env_file` | 스택 폴더 안의 파일 |
-| 메모리·pids 상한 없는(0 이하 포함) 서비스 | `deploy.resources.limits` 또는 `mem_limit`·`pids_limit` |
+| 메모리·pids 상한 없는(0 이하 포함) 서비스, 상한 × replicas의 합이 한도 초과 | `deploy.resources.limits` 또는 `mem_limit`·`pids_limit` |
+
+설정 파일은 bind mount 대신 인라인 `configs`로 넣는다. `read_only: true`인 서비스에는 쓸 수 없다.
+
+```yaml
+configs:
+  app_conf:
+    content: |
+      log_level=info
+services:
+  api:
+    configs: [{ source: app_conf, target: /etc/app/app.conf }]
+```
 
 ## 요청이 필요한 일
 
 - **외부 공개 서비스 추가:** `stacks/gibson/traefik/routes/<테넌트>.yml`에 한 줄을 PR로 올린다. 관리자가 승인한다.
-- **자원 한도 조정, DB 직접 접속 포트, 규칙의 예외:** 관리자에게 요청한다(이슈 또는 메신저).
-  승인되면 `tenants/<테넌트>/policy.yml`에 항목과 사유가 기록된다.
+- **자원 한도 조정, 스택 추가, DB 직접 접속 포트, 규칙의 예외(bind mount, `cap_add`), 수집 대상 추가·변경:** 관리자에게 요청한다(이슈 또는 메신저).
+  승인되면 `tenants/<테넌트>/policy.yml`에 항목과 사유가 기록된다. 수집 대상이 바뀌면 관리자가 테넌트용 Alloy 설정도 갱신해 적용한다.
 - **자동 배포:** 자동 배포용 Komodo API 키와 CI용 Tailscale 접근을 관리자에게 요청한다.
 - **비밀값:** 요청할 필요가 없다. 팀 저장소에서 직접 바꾼다. 이슈나 메신저에 평문으로 쓰지 않는다.
 
 ## 테넌트를 받을 때 (관리자용)
 
-1. 프록시 네트워크 생성, `tenants/<테넌트>/policy.yml` 작성
-2. Keycloak 그룹, Grafana 조직, Komodo 스택과 실행 권한 생성
-3. 팀 비밀값 저장소의 접근 토큰 입력
-4. Tailscale 접근 규칙에 DB 직접 접속 포트 추가(`terraform/tailscale/`)
-5. 팀원 기기 공유 초대
-6. (자동 배포를 원하면) 자기 스택 실행으로 한정한 Komodo API 키와 CI용 Tailscale 키 발급
+1. 프록시 네트워크 생성, `tenants/<테넌트>/policy.yml` 작성(수집 대상 포함)
+2. 테넌트용 Alloy를 띄운다(수집 대상과 테넌트 이름을 그 설정에 적는다)
+3. Keycloak 그룹, Grafana 조직, Komodo 스택과 실행 권한 생성
+4. 팀 비밀값 저장소의 접근 토큰 입력
+5. Tailscale 접근 규칙에 DB 직접 접속 포트 추가(`terraform/tailscale/`)
+6. 팀원 기기 공유 초대
+7. (자동 배포를 원하면) 자기 스택 실행으로 한정한 Komodo API 키와 CI용 Tailscale 키 발급
 
 ## 테넌트가 나갈 때 (관리자용)
 
 지울 것: 볼륨, 관측 데이터(테넌트 이름 단위), Grafana 조직, Keycloak 그룹, Komodo 스택과 권한(CI용 API 키 포함),
-CI용 Tailscale 키, 비밀값 저장소 토큰, 프록시 네트워크, `tenants/<테넌트>/policy.yml`, 라우트 파일, 접근 규칙, 기기 공유.
+CI용 Tailscale 키, 비밀값 저장소 토큰, 프록시 네트워크, `tenants/<테넌트>/policy.yml`, 라우트 파일, 테넌트용 Alloy, 접근 규칙, 기기 공유.
 
 테넌트 팀원 한 명을 뺄 때: 해당 테넌트의 Keycloak 그룹에서 제거 → 남은 그룹이 없으면 사용자 비활성화 →
 Grafana 세션과 Komodo API 키 삭제 → 기기 공유와 Tailscale 접근 규칙 회수.
