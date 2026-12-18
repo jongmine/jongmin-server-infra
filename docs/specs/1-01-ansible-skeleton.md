@@ -24,8 +24,8 @@
 - `ansible/verify/1-01.yml`
 - 새 구조용 lint 설정 — 옛 구조의 skip 목록을 물려받지 않는다.
 
-gibson의 인벤토리 이름을 지금 `gibson`으로 쓸지, 서버 호스트명이 바뀔 때까지 옛 이름을 쓸지는
-구현 전에 사용자에게 확인한다(서버의 실제 호스트명 변경은 4단계).
+인벤토리 이름은 처음부터 `gibson`, `fender`로 쓰고, `ansible_host`에 지금의 Tailscale 짧은 이름을 둔다(tailnet 이름은 적지 않는다).
+서버의 실제 이름(OS·Tailscale)은 fender는 2a 첫 작업, gibson은 4단계 끝에 바꾼다. 역할과 라벨은 `inventory_hostname`만 쓴다.
 
 ## 완료 조건
 
